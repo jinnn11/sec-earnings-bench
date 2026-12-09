@@ -1,0 +1,158 @@
+% Shared preamble for portfolio overview figures (copy verbatim into each figure's .tex)
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{xcolor}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric,shapes.misc}
+% Semantic palette (same meaning in every repo)
+\definecolor{ink}{HTML}{1F2937}     % text, arrows
+\definecolor{cgray}{HTML}{6B7280}   % data sources, datasets, files
+\definecolor{cblue}{HTML}{3B6FB6}   % processing / pipeline steps
+\definecolor{cpurple}{HTML}{7B5EA7} % models, LLMs, learned components
+\definecolor{cgreen}{HTML}{2E8B57}  % evaluation, grading, metrics
+\definecolor{corange}{HTML}{C9731F} % serving, deployment, infrastructure
+\definecolor{cred}{HTML}{B03A2E}    % findings / failure annotations (sparingly)
+\tikzset{
+  every node/.style={text=ink},
+  box/.style={draw=#1, fill=#1!8, line width=0.7pt, rounded corners=2.5pt,
+              minimum height=9mm, inner xsep=5pt, inner ysep=3.5pt, align=center, font=\small},
+  box/.default=cblue,
+  data/.style={cylinder, shape border rotate=90, aspect=0.18, draw=cgray, fill=cgray!8,
+               line width=0.7pt, minimum height=11mm, minimum width=19mm, align=center, font=\small},
+  group/.style={draw=cgray!65, dashed, line width=0.6pt, rounded corners=4pt, inner sep=7pt},
+  grouplabel/.style={font=\scriptsize\bfseries, text=cgray!90!black, anchor=south west, inner sep=2pt},
+  panel/.style={font=\small\bfseries, anchor=south west, inner sep=0pt},
+  arr/.style={-{Stealth[length=2.3mm,width=1.7mm]}, line width=0.75pt, draw=ink!80},
+  darr/.style={arr, dashed},
+  note/.style={font=\scriptsize, text=ink!72, align=center, inner sep=1.5pt},
+  finding/.style={font=\scriptsize\itshape, text=cred, align=center, inner sep=1.5pt},
+  num/.style={font=\scriptsize, text=ink!70},
+}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+% ---- helpers for this figure ------------------------------------------------
+\newcommand{\hd}[1]{{\small\bfseries #1}\\[1.5pt]}   % bold first line of a box
+\newcommand{\dt}{\,{\color{ink!50}\textperiodcentered}\,}
+
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,
+    bx/.style={box=#1, font=\scriptsize, align=flush center, inner ysep=3pt},
+    bx/.default=cblue,
+    cyl/.style={data, font=\scriptsize, align=flush center},
+    line/.style={line width=0.75pt, draw=ink!80},
+  ]
+
+% =====================================================================
+% (a) Building the benchmark
+% =====================================================================
+\def\ya{0}       % lane 1: the release text (model input)
+\def\yb{-2.0}    % lane 2: the linked filing (answers)
+\def\ym{-1.0}    % where the lanes merge
+\node[bx=cgray, text width=16mm] (sp) at (0.975,\ya)
+  {\hd{S\&P 500}non-financial\\424 companies};
+\node[cyl, text width=24.5mm] (rel) at (3.705,\ya)
+  {\hd{8-K releases}Item 2.02, 2023--2026};
+\node[bx, text width=23mm] (md) at (6.785,\ya)
+  {\hd{To Markdown}press release,\\tables intact};
+\node[cyl, text width=24.5mm] (xb) at (3.705,\yb)
+  {\hd{10-Q / 10-K}XBRL company facts};
+\node[bx, text width=23mm] (ak) at (6.785,\yb)
+  {\hd{Answer key}revenue, net income,\\diluted EPS};
+
+\draw[arr] (sp) -- (rel);
+\draw[arr] (rel) -- (md);
+\draw[arr] (xb) -- (ak);
+\draw[arr] (rel.south) -- (xb.north) node[midway, right=1pt, num] {link};
+\node[note, align=right, anchor=east, inner sep=0pt] at ($(xb.west)+(-0.1,0.04)$)
+  {the first 10-Q/10-K\\filed on or after the\\release, period ended\\in the prior 100 days};
+
+% the four splits
+\def\xL{10.703} \def\xR{14.053}
+\node[bx=cgray, text width=28.5mm, anchor=south] (val)   at (\xL,\ym+0.075)
+  {\hd{validation}10 companies\\60 releases\dt 293 figures};
+\node[bx=cgray, text width=28.5mm, anchor=south] (ctest) at (\xR,\ym+0.075)
+  {\hd{company test}37 unseen companies\\148 releases\dt 662 figures};
+\node[bx=cgray, text width=28.5mm, anchor=north] (ttest) at (\xL,\ym-0.075)
+  {\hd{time test}filed Jul--Sep 2026\\346 releases\dt 1,740 figures};
+\node[bx=cgray, text width=28.5mm, anchor=north] (train) at (\xR,\ym-0.075)
+  {\hd{train}filed Oct 2023--Jun 2026\\3,200 labelled releases};
+\node[group, fit=(val)(ctest)(ttest)(train)] (splits) {};
+\node[grouplabel] at (splits.north west) {Linked releases, split by company and filing date};
+
+% the release text and its answers make one linked release
+\coordinate (mg) at (8.40,\ym);
+\draw[line, rounded corners=3pt] (md.east) -| (mg);
+\draw[line, rounded corners=3pt] (ak.east) -| (mg);
+\draw[arr] (mg) -- (splits.west |- mg);
+
+\node[panel] at (0,1.10) {(a) Building the benchmark};
+
+% =====================================================================
+% (b) (c) (d): three studies on the benchmark
+% =====================================================================
+\def\ytop{-3.35}   % top of the input chips
+\def\ymod{-4.60}   % top of the model row
+\def\yvc{-5.60}    % centre of (c) and (d)'s model row
+
+% (b) benchmark: x 0 .. 6.45
+\node[bx=cgray, text width=61mm, anchor=north] (bin) at (3.225,\ytop)
+  {\hd{60 validation releases}prompts v1: raw dollars\dt v2: as printed, with its unit};
+\node[bx=cpurple, text width=26.5mm, minimum height=17mm, anchor=north] (api) at (1.5,\ymod)
+  {\hd{5 API models}Claude Opus 5.5\\Claude Sonnet 5.5\\Claude Haiku 5.5\\GPT-6.1 Sol, GPT-6 Luna};
+\node[bx=cpurple, text width=29.5mm, minimum height=17mm, anchor=north] (open) at (4.80,\ymod)
+  {\hd{4 open-weight}served with vLLM on\\one A100 80GB\\gpt-oss-20b, Gemma-3-12B\\Llama-3.1-8B, Qwen3-8B};
+\draw[arr] (bin.south -| api) -- (api);
+\draw[arr] (bin.south -| open) -- (open);
+
+% (c) fine-tuning: x 7.0 .. 11.175
+\node[bx=cgray, text width=38.25mm, anchor=north] (ctr) at (9.0875,\ytop)
+  {\hd{train}2,000 of the 3,200 labelled releases};
+\node[bx=cpurple, text width=35mm] (lora) at (8.925,\yvc)
+  {\hd{Qwen3-8B + LoRA}r 16, alpha 32; 125 steps of 16\\\textbf{step-00025}, chosen on validation};
+\draw[arr] (ctr.south -| lora) -- (lora);
+
+% (d) serving: x 11.725 .. 15.9
+\node[bx=cgray, text width=38.25mm, anchor=north] (load) at (13.8125,\ytop)
+  {\hd{load test}128 time-test prompts, 1--64 in flight};
+\tikzset{var/.style={bx=corange, text width=15.35mm, minimum height=8mm, inner ysep=2.5pt}}
+\node[var, anchor=south] (vad) at (12.809,\yvc+0.06) {\hd{adapter}bf16 + LoRA};
+\node[var, anchor=south] (vme) at (14.816,\yvc+0.06) {\hd{merged}bf16};
+\node[var, anchor=north] (vfp) at (12.809,\yvc-0.06) {\hd{fp8}FP8 weights};
+\node[var, anchor=north] (vaw) at (14.816,\yvc-0.06) {\hd{int4-awq}4-bit AWQ};
+\node[group, fit=(vad)(vme)(vfp)(vaw), inner sep=4pt] (vars) {};
+\draw[arr] (load.south -| vars.north) -- (vars.north);
+\draw[arr] (lora.east) -- (vars.west |- lora.east);
+
+\node[panel] at (0,\ytop+0.16) {(b) Benchmarking 9 LLMs};
+\node[panel] at (7.0,\ytop+0.16) {(c) Fine-tuning Qwen3-8B};
+\node[panel] at (11.725,\ytop+0.16) {(d) Serving on one H100};
+
+% =====================================================================
+% one grader for every run
+% =====================================================================
+\def\yg{-7.10}
+\node[box=cgreen, minimum width=15.9cm, minimum height=11.6mm, anchor=north west, inner sep=0pt] (gr) at (0,\yg) {};
+\node[anchor=west, align=left, inner sep=0pt] at (0.28,\yg-0.58)
+  {{\small\bfseries One grader for every run}\\[2pt]\code{secbench.grade}};
+\draw[cgreen!55, line width=0.5pt] (4.55,\yg-0.17) -- (4.55,\yg-0.99);
+\node[anchor=north west, align=left, font=\scriptsize, inner sep=0pt] at (4.8,\yg-0.17)
+  {\textbf{correct}: equal to the XBRL answer at the\\precision printed (EPS to the cent)\\\textbf{unit slip}: a match that needed a power of ten};
+\draw[cgreen!55, line width=0.5pt] (9.8,\yg-0.17) -- (9.8,\yg-0.99);
+\node[anchor=north west, align=left, font=\scriptsize, inner sep=0pt] at (10.05,\yg-0.17)
+  {\textbf{wrong}: the first verdict that explains it: missing\dt sign\\scale\dt zeros\dt wrong\_period\dt noncontrolling\_interest\\rounded\dt adjusted\dt wrong\_line\dt other};
+
+\draw[darr] (api.south) -- (api.south |- gr.north);
+\draw[darr] (open.south) -- (open.south |- gr.north);
+\draw[darr] (lora.south) -- (lora.south |- gr.north) node[pos=0.5, left, num] {company test, time test};
+\draw[darr] (vars.south) -- (vars.south |- gr.north) node[pos=0.5, left, num] {validation, time test};
+
+% findings
+\node[finding, anchor=north] at (3.225,\yg-1.28)
+  {Open models: 80\% of v1 errors were unit slips;\\prompt v2 cut their errors by 65\%};
+\node[finding, anchor=north] at (9.0875,\yg-1.28)
+  {+10.1 points on 37 unseen companies\\(89.1\% \textrightarrow{} 99.2\% of 662 figures)};
+\node[finding, anchor=north] at (13.75,\yg-1.28)
+  {fp8: 6,143 releases/h, 1.37\texttimes{} the adapter;\\\$0.56 per 1,000 releases};
+
+\end{tikzpicture}
+\end{document}

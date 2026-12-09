@@ -42,6 +42,9 @@ release, figure and verdict) ·
   15.3 to 5.8 GiB but is no faster under load. See
   [Stage 3](#stage-3-serving-the-fine-tuned-model).
 
+![Overview: 8-K earnings releases linked to XBRL answers from the next 10-Q/10-K and split by company and filing date; three studies (9 LLMs benchmarked, Qwen3-8B fine-tuned with LoRA, four vLLM serving variants on one H100) scored by one grader](figures/overview.png)
+*Figure 1. (a) Each 8-K earnings release is linked to the company's next 10-Q or 10-K, whose XBRL facts give the answer key, and the linked releases are split by company and filing date. (b–d) Nine LLMs are compared on the validation releases, Qwen3-8B is fine-tuned with LoRA and tested on unseen companies and later releases, and the fine-tuned model is served four ways on one H100; one grader scores every run and names each error.*
+
 ## Results
 
 | Model | Runs on | Prompt | Accuracy | Unit slips | Cost / 1,000 releases | Typical time per call |
